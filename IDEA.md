@@ -43,6 +43,14 @@ pointing device, e.g. drag-and-drop diagram layout):**
 - Web: out of scope — no browser-hosted frontend, no PWA. The "built-in web
   browser" and "API testing tool" features below are native GUI/TUI/CLI
   features, not a web app
+- RFC protocol daemon (PART 14): no — caside opens no inbound network
+  listening sockets
+- Local client/server (IPC) split (PART 2): no — caside is a single
+  application, not a thin-client-plus-long-lived-server architecture; the
+  Built-in MCP server's optional local-only socket is a feature of the one
+  running instance, not a separate server process, but is still governed by
+  the same same-UID trust boundary as PART 2's IPC sockets (named under
+  Trust boundaries & abuse cases, below)
 
 ---
 
@@ -229,8 +237,10 @@ pointing device, e.g. drag-and-drop diagram layout):**
 
 ### Project planning
 
-- Tasks, milestones, and Gantt-style scheduling; budget tracking; progress
-  dashboards
+- Tasks, milestones, and Gantt-style scheduling; project-level time/task
+  budget tracking (hours or story-point budget per task/milestone compared
+  against actual time-in-editor, not a financial/currency budget — caside
+  has no billing or invoicing feature); progress dashboards
 - An aggregated project task list sourced from TODO/FIXME/HACK/NOTE comment
   scanning (the same scanner used by the editor's comment annotations,
   above) merged with manually created planning tasks in one view
@@ -448,6 +458,54 @@ Electron, statically-linked Rust"):
   feature from this document — size/performance tradeoffs are an
   implementation-doc concern, scope stays as defined here
 
+**Trust boundaries & abuse cases:**
+- The encrypted credential vault is the trust boundary for every secret
+  (AI provider keys, git/cloud tokens, signing certificates/private keys):
+  vault contents are encrypted at rest, decrypted only into memory for the
+  duration of use, and never written into CASAI's task memory
+- Remote git hosting responses (issues, PRs, CI status), fetched web
+  content (Built-in web browser, live dev-server previews), LSP/DAP server
+  output, imported PDF documents, and query results from user-configured
+  external databases (Database administration) are all untrusted input;
+  none of it is executed as code — parsing is memory-safe and rendering/
+  display-only, matching the editor's own Gremlins detection posture for
+  untrusted file content
+- Configured AI backends (local or remote) are semi-trusted: CASAI's Safety
+  gate (see CASAI, above) still requires explicit user confirmation before
+  any destructive or privileged step they propose is executed, regardless
+  of which backend proposed it
+- The Built-in MCP server's local-only socket trusts same-UID local
+  processes only, the same boundary AI.md defines for local IPC sockets;
+  every capability it exposes goes through CASAI's own Safety gate, so an
+  external MCP client is never auto-approved for a destructive/privileged
+  action just because the request didn't come from CASAI directly
+- Real-time collaborative editing peers are explicitly invited by the
+  session host; a peer can only act within the shared session (edits,
+  shared terminal/debug) and has no path to the host's credential vault or
+  to any project the host hasn't shared
+- Remote/containerized development (SSH, dev-container attach) extends
+  trust to the remote host for the duration of the session — the user is
+  responsible for that host's own security, the same as any SSH client
+- Abuse case: another local user or process attempting to reach the MCP
+  socket → refused by filesystem permissions and peer-credential checks
+- Abuse case: a crafted PDF, web page, or database result set targeting a
+  parser → memory-safe parsing throughout, no arbitrary code execution from
+  parsed content
+- Abuse case: a malicious or compromised collaborative-editing peer sending
+  oversized or malformed session traffic → bounded message sizes, session
+  isolated to explicitly shared projects only
+
+**Security exceptions:**
+- Real-time collaborative editing connects directly, peer-to-peer, with no
+  hosted relay/session server — intentional, to keep session traffic off
+  any third-party server; the tradeoff is that peers must be reachable for
+  a direct connection (e.g. via NAT traversal), which is an implementation
+  concern, not a scope change
+- The Built-in MCP server's local socket is opt-in network-exposable by the
+  user (with authentication the user configures) — off/local-only by
+  default; documented here because it is the one place caside's default
+  posture can be widened by explicit user action
+
 **Outbound network use:**
 - Configured AI provider APIs and local model endpoints; paid-provider CLI/
   subscription tools invoked as local subprocesses make their own outbound
@@ -472,9 +530,23 @@ Electron, statically-linked Rust"):
   only — editor/UI preferences and workflow templates, never credentials)
 
 **License exceptions:**
-- No exceptions: no runtime plugin/extension loading, no `dlopen`, no WASM
-  plugin host — AI.md's plugin-system prohibition applies as-is since
-  caside has no plugin ecosystem
+- `rusqlite` with the `bundled` feature (statically vendors SQLite C, under
+  SQLite's public-domain-equivalent license) for local structured storage:
+  the encrypted credential vault, CASAI conversation/task memory, and
+  Database administration's SQLite connection support. Pure-Rust
+  alternative (`limbo`) is not yet stable for production; statically
+  vendored SQLite C is acceptable per AI.md PART 0 → "Rust-Only
+  Application" exception path. No denylisted license is involved, so no
+  `distribution_license` project variable is needed
+- Built-in web browser's rendering approach is not yet decided at the
+  IDEA.md/plan level (full schemas and implementation choices belong in an
+  implementation doc, not here); if that decision ends up vendoring C/C++
+  (e.g. a WebView-style engine) it requires its own IDEA.md exception entry
+  and `distribution_license` review at that time, per AI.md PART 11 →
+  "License Compliance" — no exception is claimed for it now
+- No runtime plugin/extension loading, no `dlopen` of arbitrary user code,
+  no WASM plugin host — AI.md's plugin-system prohibition applies as-is
+  since caside has no plugin ecosystem
 - No SvelteKit/Node.js or other non-Rust toolchain contributes to the binary
 
 **Scope resolution (reconciled with user 2026-07-18; features removed 2026-08-14):**
