@@ -221,6 +221,10 @@ pointing device, e.g. drag-and-drop diagram layout):**
 - Detects a locally running dev server and offers live-reload preview;
   pop-out into an independent window, including picture-in-picture, for a
   second monitor
+- Rendering engine: Servo, vendored statically (crates.io `servo` embedding
+  API, 0.1.0+/LTS). Full HTML/CSS/JS execution, so live-reload preview works
+  against real JS-heavy dev servers, not just static docs. See License
+  exceptions, below, for the vendored-C rationale
 
 ### PDF editing & document signing
 
@@ -443,9 +447,11 @@ here):**
 
 **Performance & size targets** (the payoff for "no plugin ecosystem, no
 Electron, statically-linked Rust"):
-- Release binary size target: under 300MB per platform, in line with other
-  full-featured editors, despite shipping every feature in this document
-  compiled in with no optional/plugin-loaded slimming
+- Release binary size target: under 500MB per platform — raised from the
+  earlier 300MB figure once Servo (embedded rendering engine, below) was
+  chosen for Built-in web browser; still in line with a complete, feature-
+  rich IDE comparable to VS Code, despite shipping every feature in this
+  document compiled in with no optional/plugin-loaded slimming
 - Startup time and idle memory/CPU usage are expected to beat Electron-based
   competitors (VS Code, Antigravity) by a substantial margin, since there is
   no embedded browser runtime, no extension host process, and no plugin
@@ -538,12 +544,16 @@ Electron, statically-linked Rust"):
   vendored SQLite C is acceptable per AI.md PART 0 → "Rust-Only
   Application" exception path. No denylisted license is involved, so no
   `distribution_license` project variable is needed
-- Built-in web browser's rendering approach is not yet decided at the
-  IDEA.md/plan level (full schemas and implementation choices belong in an
-  implementation doc, not here); if that decision ends up vendoring C/C++
-  (e.g. a WebView-style engine) it requires its own IDEA.md exception entry
-  and `distribution_license` review at that time, per AI.md PART 11 →
-  "License Compliance" — no exception is claimed for it now
+- Servo (crates.io `servo` embedding API) for Built-in web browser's
+  rendering engine: Servo's own core is Rust, but its JS engine is
+  SpiderMonkey (mozjs, C++), statically linked. Vendored per AI.md PART 0 →
+  "Rust-Only Application" exception path: no pure-Rust JS+layout+DOM engine
+  is production-ready yet (Blitz is pure Rust but has no JS execution and is
+  still alpha); SpiderMonkey is statically linked, not `dlopen`ed, and not
+  linked against any system `.so`/`.dylib`/`.dll`. SpiderMonkey is
+  MPL-2.0, which AI.md PART 11 allowlists as compatible with static linking
+  into an MIT binary (file-level copyleft only) — no `distribution_license`
+  variable is needed
 - No runtime plugin/extension loading, no `dlopen` of arbitrary user code,
   no WASM plugin host — AI.md's plugin-system prohibition applies as-is
   since caside has no plugin ecosystem
