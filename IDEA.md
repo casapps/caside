@@ -1,18 +1,17 @@
 ## Project description
 
 Caside is an all-in-one integrated development environment that combines
-traditional code editing with a built-in autonomous AI coding agent (CASAI),
-business management tools, social media automation, billing systems, and a
-complete release/signing pipeline. Every VS Code-class productivity feature
-ships as a native, always-on, compiled-in capability — there is no plugin or
-extension marketplace. Caside is intended as a full replacement for Vim/
-Neovim, VS Code, Zed, and Antigravity as a developer's day-to-day editor —
-not a similar-class alternative alongside them, but a single application
-that removes the need to install or run any of them. The goal is to be the
-single application a developer needs from initial idea through production
-deployment and ongoing business operation: editor, git client, debugger,
-terminal, API tester, database admin tool, PDF/document signer, release
-manager, and back office (billing, support, social media) in one product.
+traditional code editing with a built-in autonomous AI coding agent (CASAI)
+and a complete release/signing pipeline. Every VS Code-class productivity
+feature ships as a native, always-on, compiled-in capability — there is no
+plugin or extension marketplace. Caside is intended as a full replacement
+for Vim/Neovim, VS Code, Zed, and Antigravity as a developer's day-to-day
+editor — not a similar-class alternative alongside them, but a single
+application that removes the need to install or run any of them. The goal
+is to be the single application a developer needs from initial idea through
+production deployment: editor, git client, debugger, terminal, API tester,
+database admin tool, PDF/document signer, and release manager in one
+product.
 
 ## Project variables
 
@@ -32,8 +31,6 @@ maintainer_email: git-admin@casjaysdev.pro
 
 **Target users:**
 - Individual developers who want editor + AI agent + release pipeline in one tool
-- Indie/solo developers who also need business tooling (billing, support, social
-  posting) without separate SaaS subscriptions
 - Teams needing shared project configuration, git workflow, and release signing
 
 **Surfaces (GUI/TUI/CLI only — no feature gating; all three expose the same
@@ -230,49 +227,6 @@ pointing device, e.g. drag-and-drop diagram layout):**
   Security section below — one certificate store, used by both PDF signing
   and release/code signing, not two separate implementations
 
-### Business management
-
-- Client management with contact and engagement history; support for
-  running multiple distinct businesses/brands from one install, each with
-  its own clients, invoice numbering, and financial reporting
-- Invoicing and billing: customizable invoice templates, estimates/quotes
-  that convert to an invoice on client acceptance, recurring/subscription
-  invoices with configurable billing cycles, automated late-fee application
-  and payment-reminder scheduling, payment processing through the user's own
-  Stripe/PayPal/Square account, dunning management, multi-currency support,
-  regional tax calculation
-- A client-facing portal link (no client-side account/login required) where
-  a client can view and pay an invoice or estimate; this is the only part of
-  Business management a client ever sees directly
-- Expense tracking and categorization, time tracking tied to client/project
-  billing, financial reporting
-
-### Social media automation
-
-- Scheduled and templated posting to Twitter/X, LinkedIn, Facebook,
-  Instagram, Mastodon, and Threads, triggerable manually or automatically
-  from a release/milestone event
-- Content queue/calendar with per-platform preview and cross-platform
-  formatting (character limits, image sizing, hashtag conventions per
-  platform)
-- Engagement analytics: per-post reach, likes/reactions, comments, shares,
-  and link clicks pulled from each platform's own API into one aggregated
-  dashboard; organic posting and analytics only — no ad-buying or paid
-  promotion management, that is out of scope
-
-### Support system
-
-- Ticketing with categorization and SLA tracking, a searchable knowledge
-  base, canned/templated responses, and optional CASAI-assisted first-pass
-  responses to common questions (routed through the same multi-provider AI
-  backend described under CASAI — not a separate AI integration)
-- Multi-channel ticket intake: created directly in-app, or generated from an
-  inbound support email the user connects; every ticket links to the
-  submitting client's record from Business management — one client entity
-  shared across billing and support, not two separate contact lists
-- SLA breach warnings surface on the Project planning dashboard alongside
-  project tasks and milestones, not in a separate notification silo
-
 ### Project planning
 
 - Tasks, milestones, and Gantt-style scheduling; budget tracking; progress
@@ -282,9 +236,14 @@ pointing device, e.g. drag-and-drop diagram layout):**
   above) merged with manually created planning tasks in one view
 - Local-only coding-activity analytics (WakaTime-equivalent): automatic
   time-in-editor tracking per project/file/language shown on the progress
-  dashboard, distinct from the manually-entered, client-billable time
-  tracking described under Business management; never leaves the device
-  unless the user explicitly configures an external analytics endpoint
+  dashboard; never leaves the device unless the user explicitly configures
+  an external analytics endpoint
+- Project identity for time tracking is the git top-level directory when the
+  open path is inside a git repo (every subdirectory/file under that top
+  dir counts as the same project), or the opened folder path itself when
+  there is no git repo; switching to a different project stops the running
+  timer for the previous project and starts/resumes the timer for the
+  newly active project
 
 ### Diagram tool
 
@@ -369,9 +328,9 @@ chat mode, and a background-execution mode with status polling).
    concrete steps (files/commands touched) and classifies each step's risk:
    read-only, in-place edit, or destructive/privileged.
 4. **Safety gate** — any destructive or privileged step (deleting files,
-   force-pushing, a system-scope install, sending an invoice, posting to
-   social media, signing a release) requires explicit user confirmation
-   before it runs; CASAI never executes higher-risk actions silently.
+   force-pushing, a system-scope install, signing a release) requires
+   explicit user confirmation before it runs; CASAI never executes
+   higher-risk actions silently.
 5. **Execution with live feedback** — approved steps run one at a time with
    real-time progress reporting (status line, log, and optional voice
    announcements at a user-chosen verbosity level); a failed step is retried
@@ -398,8 +357,7 @@ chat mode, and a background-execution mode with status polling).
     fixes) without requiring a live AI call.
 
 **Multi-provider AI support** (the backend CASAI calls, and the same backend
-used for inline code completion and support-ticket first-pass responses —
-one integration, three consumers):
+used for inline code completion — one integration, two consumers):
 - Supported out of the box: Anthropic Claude, GitHub Copilot, OpenAI Codex/
   GPT, local models via Ollama, and any OpenAI-compatible custom endpoint —
   this list is illustrative, not exhaustive; additional providers can be
@@ -416,10 +374,10 @@ one integration, three consumers):
 **Built-in MCP server** (the reverse integration direction — external AI
 tools driving caside, rather than caside consuming an AI provider):
 - Caside exposes its own capabilities — file/project operations, git
-  operations, editor and diagnostics state, CASAI task delegation, and
-  read/write access to the business-tool data — as an MCP server, so any
-  MCP-compatible AI client (Claude Code, Claude Desktop, or another agent)
-  can drive caside directly instead of only being driven by it
+  operations, editor and diagnostics state, and CASAI task delegation — as
+  an MCP server, so any MCP-compatible AI client (Claude Code, Claude
+  Desktop, or another agent) can drive caside directly instead of only
+  being driven by it
 - Local-only by default: the MCP server listens on a local transport
   (invoked as a subprocess or a local-only socket), with no network exposure
   unless the user explicitly opts in and configures authentication
@@ -434,12 +392,11 @@ tools driving caside, rather than caside consuming an AI provider):
 **Data models (high level — full schemas belong in an implementation doc, not
 here):**
 - Project: type, workspace root, per-project config overrides
-- Credential vault entry: category (ai/social/git/signing/cloud/billing),
-  encrypted payload, cache policy (session TTL, sensitivity tier)
+- Credential vault entry: category (ai/git/signing/cloud), encrypted
+  payload, cache policy (session TTL, sensitivity tier)
 - CASAI conversation: keyed by working-directory path hash; stores history,
   learned patterns, preferences, and task memory
-- Client / Invoice / Ticket / Social post / Certificate: business-tool and
-  signing-identity entities
+- Certificate: signing-identity entity
 
 **User flows:**
 - Open a directory → project auto-detected → CASAI loads directory-scoped
@@ -448,21 +405,18 @@ here):**
   with visible real-time progress → reports the result or asks for input on
   genuine ambiguity
 - Code → commit and push (git panel) → tag a release → the release pipeline
-  builds, signs, and publishes to configured targets → optional social post
-  announcing the release, either triggered manually or by CASAI on request
+  builds, signs, and publishes to configured targets
 
 **Business rules:**
 - Safe settings (editor/UI/preferences, provider selection — never
-  credentials) and the encrypted credential vault (API keys, social/git/
-  cloud tokens, signing certificates and private keys) are stored in
-  physically separate locations so settings alone are always safe to
-  version-control or sync; see Stored data location, below
-- The application itself is never paywalled or license-gated; the billing
-  feature exists to invoice the *user's own clients*, which is unrelated to
-  caside's own distribution terms
+  credentials) and the encrypted credential vault (API keys, git/cloud
+  tokens, signing certificates and private keys) are stored in physically
+  separate locations so settings alone are always safe to version-control
+  or sync; see Stored data location, below
+- The application itself is never paywalled or license-gated
 - Credential cache lifetime is sensitivity-aware (e.g. signing certificates
-  cache briefly, social tokens longer, billing credentials shortest) with a
-  global panic-disable to clear all cached credentials immediately
+  cache briefly, other tokens longer) with a global panic-disable to clear
+  all cached credentials immediately
 - CASAI must never silently fail a promised task — the user always gets
   either visible progress or an explicit failure report
 
@@ -494,8 +448,6 @@ Electron, statically-linked Rust"):
   subscription tools invoked as local subprocesses make their own outbound
   calls independently of caside
 - Git hosting provider APIs (GitHub/GitLab/Gitea/Bitbucket/Azure DevOps)
-- Social media platform APIs
-- Payment processor APIs (Stripe/PayPal/Square)
 - Cloud storage/sync provider APIs
 - Package registry / app store / container registry publishing APIs
 - User-configured external database connections (Database administration)
@@ -503,7 +455,7 @@ Electron, statically-linked Rust"):
 
 **Stored data location (per-user, following AI.md's path rule):**
 - Config (safe settings only): `~/.config/casapps/caside/`
-- Data (encrypted vault, CASAI conversations/memory, business-tool data):
+- Data (encrypted vault, CASAI conversations/memory):
   `~/.local/share/casapps/caside/`
 - Cache: `~/.cache/casapps/caside/`
 - Logs: `~/.local/state/casapps/caside/logs/`
@@ -511,18 +463,12 @@ Electron, statically-linked Rust"):
   only — editor/UI preferences and workflow templates, never credentials)
 
 **License exceptions:**
-- Local relational storage for structured business-tool data (clients,
-  invoices, tickets) uses a vendored-C SQL engine under a permissive
-  (public-domain/MIT-equivalent) license, which requires an exception to
-  AI.md's Rust-Only Application rule (vendored-C, not a build-time host
-  toolchain dependency); no denylisted license is involved, so no
-  `distribution_license` project variable is needed
-- No other exceptions: no runtime plugin/extension loading, no `dlopen`, no
-  WASM plugin host — AI.md's plugin-system prohibition applies as-is since
+- No exceptions: no runtime plugin/extension loading, no `dlopen`, no WASM
+  plugin host — AI.md's plugin-system prohibition applies as-is since
   caside has no plugin ecosystem
 - No SvelteKit/Node.js or other non-Rust toolchain contributes to the binary
 
-**Scope resolution (reconciled with user 2026-07-18):**
+**Scope resolution (reconciled with user 2026-07-18; features removed 2026-08-14):**
 - Every feature listed above ships inside the single `caside` binary, per
   AI.md's single-binary rule — no companion apps, no Cargo feature-gating of
   any of the above; everything listed is always compiled in and always
@@ -531,3 +477,6 @@ Electron, statically-linked Rust"):
   "no plugin ecosystem" decision replaces what would otherwise have been a
   WASM plugin host with built-in equivalents of the most common VS Code
   extensions, enumerated by category above
+- Business management, Social media automation, and Support system were
+  removed from scope at the user's request; caside no longer has any
+  back-office/billing/support/social-posting capability
