@@ -39,7 +39,7 @@ pointing device, e.g. drag-and-drop diagram layout):**
 - GUI: yes — native desktop, Windows/macOS/Linux, both X11 and Wayland
 - TUI: yes — full feature parity with GUI wherever terminal rendering allows
 - CLI: yes — scriptable entry points for every capability (agent tasks, shell
-  completion generation, release builds, git operations, business-tool CRUD)
+  completion generation, release builds, git operations)
 - Web: out of scope — no browser-hosted frontend, no PWA. The "built-in web
   browser" and "API testing tool" features below are native GUI/TUI/CLI
   features, not a web app
@@ -389,6 +389,11 @@ tools driving caside, rather than caside consuming an AI provider):
 - This makes caside usable two ways at once: as a full IDE with its own
   built-in agent (CASAI), and as a tool/backend another AI agent can operate
 
+### System-wide data, flows, and constraints
+
+The blocks below apply to caside as a whole, not only to CASAI — they cover
+every feature listed in this document.
+
 **Data models (high level — full schemas belong in an implementation doc, not
 here):**
 - Project: type, workspace root, per-project config overrides
@@ -424,7 +429,7 @@ here):**
 - Target OS: Windows 10+, macOS 10.15+, Linux, FreeBSD, NetBSD, OpenBSD;
   x86_64 and ARM64, statically linked with no host libc version dependency
   on Linux/BSD
-- GUI runs on both X11 and Wayland on Linux; X11 on BSD targets
+- GUI runs on both X11 and Wayland on Linux and on BSD targets
 
 **Performance & size targets** (the payoff for "no plugin ecosystem, no
 Electron, statically-linked Rust"):
@@ -452,6 +457,10 @@ Electron, statically-linked Rust"):
 - Package registry / app store / container registry publishing APIs
 - User-configured external database connections (Database administration)
 - Documentation lookup via the built-in browser
+- Direct peer-to-peer connections to invited peers for real-time
+  collaborative editing sessions (no hosted relay/session server)
+- The user-configured external analytics endpoint for coding-activity time
+  tracking, only when the user opts into one (Project planning)
 
 **Stored data location (per-user, following AI.md's path rule):**
 - Config (safe settings only): `~/.config/casapps/caside/`
