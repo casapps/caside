@@ -23,7 +23,7 @@ internal_name:    caside
 internal_org:     casapps
 app_name:         Caside
 crate_name:       caside
-official_site:
+official_site:    https://github.com/casapps/caside
 maintainer_name:  casjay
 maintainer_email: git-admin@casjaysdev.pro
 
@@ -416,6 +416,8 @@ here):**
 - CASAI conversation: keyed by working-directory path hash; stores history,
   learned patterns, preferences, and task memory
 - Certificate: signing-identity entity
+- Browser profile (Built-in web browser): bookmarks, history, per-site
+  cookies/localStorage/cache, tab/session state
 
 **User flows:**
 - Open a directory → project auto-detected → CASAI loads directory-scoped
@@ -444,6 +446,14 @@ here):**
   x86_64 and ARM64, statically linked with no host libc version dependency
   on Linux/BSD
 - GUI runs on both X11 and Wayland on Linux and on BSD targets
+- Built-in web browser (Servo) must ship on every target OS/arch above,
+  including musl-static Linux and the BSDs, matching the rest of the
+  binary's static-linking requirement; Servo's upstream musl-static and
+  BSD build story is not yet established as of this writing, so achieving
+  it (patches to Servo/SpiderMonkey's build if needed, or a statically
+  linked font/graphics stack in place of dynamic system libs) is tracked
+  as implementation-phase work, not a scope reduction — no platform is
+  dropped from the target list above on Servo's account
 
 **Performance & size targets** (the payoff for "no plugin ecosystem, no
 Electron, statically-linked Rust"):
@@ -454,14 +464,19 @@ Electron, statically-linked Rust"):
   document compiled in with no optional/plugin-loaded slimming
 - Startup time and idle memory/CPU usage are expected to beat Electron-based
   competitors (VS Code, Antigravity) by a substantial margin, since there is
-  no embedded browser runtime, no extension host process, and no plugin
-  marketplace machinery to load — this is a direct consequence of the
-  single-binary, no-plugin, compiled-Rust architecture, not a separate
-  workstream
+  no extension host process and no plugin marketplace machinery to load —
+  this is a direct consequence of the single-binary, no-plugin,
+  compiled-Rust architecture, not a separate workstream. This margin no
+  longer includes "no embedded browser runtime": Servo is only active while
+  a browser tab is open, so its cost applies to that feature's own startup/
+  idle numbers, not the editor's baseline
 - Where a feature's native implementation would meaningfully blow past the
-  size target (e.g. a bundled rendering engine), the constraint is resolved
-  by trimming that feature's implementation approach, not by cutting the
-  feature from this document — size/performance tradeoffs are an
+  size target, the constraint is resolved by trimming that feature's
+  implementation approach where practical; Built-in web browser (Servo) is
+  the one exception already accepted, reflected in the 500MB target above,
+  because a full JS-executing engine was judged worth the size cost — this
+  is documented here precisely so it isn't treated as a silent contradiction
+  of the general rule. Size/performance tradeoffs beyond that are an
   implementation-doc concern, scope stays as defined here
 
 **Trust boundaries & abuse cases:**
@@ -469,13 +484,18 @@ Electron, statically-linked Rust"):
   (AI provider keys, git/cloud tokens, signing certificates/private keys):
   vault contents are encrypted at rest, decrypted only into memory for the
   duration of use, and never written into CASAI's task memory
-- Remote git hosting responses (issues, PRs, CI status), fetched web
-  content (Built-in web browser, live dev-server previews), LSP/DAP server
+- Remote git hosting responses (issues, PRs, CI status), LSP/DAP server
   output, imported PDF documents, and query results from user-configured
   external databases (Database administration) are all untrusted input;
   none of it is executed as code — parsing is memory-safe and rendering/
   display-only, matching the editor's own Gremlins detection posture for
   untrusted file content
+- Fetched web content (Built-in web browser, live dev-server previews) is
+  the one exception to "never executed as code": Servo executes remote
+  JS by design. Each tab/renderer runs as its own OS subprocess, isolated
+  from the main editor process — a compromised or malicious page cannot
+  reach the credential vault's memory, CASAI's task memory, or any other
+  tab, matching the same process-isolation model real browsers use
 - Configured AI backends (local or remote) are semi-trusted: CASAI's Safety
   gate (see CASAI, above) still requires explicit user confirmation before
   any destructive or privileged step they propose is executed, regardless
@@ -494,9 +514,14 @@ Electron, statically-linked Rust"):
   responsible for that host's own security, the same as any SSH client
 - Abuse case: another local user or process attempting to reach the MCP
   socket → refused by filesystem permissions and peer-credential checks
-- Abuse case: a crafted PDF, web page, or database result set targeting a
-  parser → memory-safe parsing throughout, no arbitrary code execution from
-  parsed content
+- Abuse case: a crafted PDF or database result set targeting a parser →
+  memory-safe parsing throughout, no arbitrary code execution from parsed
+  content
+- Abuse case: a malicious web page attempting to exploit Servo/SpiderMonkey
+  to escape its tab → per-tab subprocess isolation contains the exploit to
+  that subprocess; the tab process has no access to the vault, CASAI task
+  memory, other tabs, or the filesystem outside what the OS grants any
+  unprivileged process
 - Abuse case: a malicious or compromised collaborative-editing peer sending
   oversized or malformed session traffic → bounded message sizes, session
   isolated to explicitly shared projects only
@@ -511,6 +536,10 @@ Electron, statically-linked Rust"):
   user (with authentication the user configures) — off/local-only by
   default; documented here because it is the one place caside's default
   posture can be widened by explicit user action
+- Built-in web browser (Servo) executes arbitrary remote JavaScript
+  in-process (per subprocess, see Trust boundaries, above) — intentional,
+  it is a real browser feature, not an accidental capability; mitigated by
+  per-tab subprocess isolation rather than refused outright
 
 **Outbound network use:**
 - Configured AI provider APIs and local model endpoints; paid-provider CLI/
@@ -520,7 +549,11 @@ Electron, statically-linked Rust"):
 - Cloud storage/sync provider APIs
 - Package registry / app store / container registry publishing APIs
 - User-configured external database connections (Database administration)
-- Documentation lookup via the built-in browser
+- Built-in web browser (Servo): documentation lookups, plus arbitrary
+  user-navigated pages and their subresource fetches (JS, CSS, images,
+  XHR/fetch calls made by page JS) — a real browser makes whatever requests
+  the sites the user visits make, not just the documentation-lookup
+  shortcuts
 - Direct peer-to-peer connections to invited peers for real-time
   collaborative editing sessions (no hosted relay/session server)
 - The user-configured external analytics endpoint for coding-activity time
@@ -534,6 +567,9 @@ Electron, statically-linked Rust"):
 - Logs: `~/.local/state/casapps/caside/logs/`
 - Optional team-shared project config: `.caside/` inside a project (data
   only — editor/UI preferences and workflow templates, never credentials)
+- Browser profile (bookmarks, history, cookies/localStorage/cache, tab/
+  session state): `~/.local/share/casapps/caside/browser/`, separate from
+  the credential vault directory above
 
 **License exceptions:**
 - `rusqlite` with the `bundled` feature (statically vendors SQLite C, under
